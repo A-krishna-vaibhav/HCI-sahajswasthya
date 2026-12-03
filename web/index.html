@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahajSwasthya Beta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <!-- ================= PATIENT APP ================= -->
+  <section class="app" aria-label="SahajSwasthya app">
+    <div class="top">
+      <div class="top-row">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0b6b57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M9 12h2l1-2 1.5 4 1-2H15"/></svg>
+          </div>
+          <div><h1>SahajSwasthya <span class="badge">BETA</span></h1><small id="tagline">Your health helper</small></div>
+        </div>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="te" aria-pressed="false">తె</button>
+          <button type="button" data-lang="hi" aria-pressed="false">हि</button>
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        </div>
+      </div>
+      <div class="tools-row">
+        <button type="button" class="chip-btn" id="bigText" aria-pressed="false">A+ <span id="bigTextLbl">Bigger text</span></button>
+        <button type="button" class="chip-btn" id="voiceOut" aria-pressed="true"><span id="voiceOutLbl">Voice on</span></button>
+      </div>
+    </div>
+
+    <div class="feed" id="feed" aria-live="polite"></div>
+
+    <div class="composer">
+      <button type="button" class="mic" id="mic" aria-label="Speak" data-state="idle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <form id="askForm" autocomplete="off">
+        <label class="sr" for="ask">Your request</label>
+        <input id="ask" type="text" placeholder="Type here, or press the mic and speak">
+        <button class="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="live-hint" id="micHint" hidden></div>
+    <nav class="navbar" aria-label="Navigation">
+      <button type="button" id="navBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span id="lblBack">Back</span></button>
+      <button type="button" id="navHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg><span id="lblHome">Home</span></button>
+      <button type="button" id="navRepeat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span id="lblRepeat">Repeat</span></button>
+    </nav>
+  </section>
+
+  <!-- ================= RESEARCHER PANEL ================= -->
+  <section class="panel" aria-label="Researcher panel">
+    <header>
+      <div>
+        <h2>Researcher panel</h2>
+        <div class="meta">Run study sessions, see what the agent did, collect SUS feedback, test the router</div>
+      </div>
+      <span class="status-pill" id="routerStatus"><i></i><span>Connecting to agent…</span></span>
+    </header>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="session" id="tab-session">Study session</button>
+      <button role="tab" aria-selected="false" data-tab="trace" id="tab-trace">Agent trace</button>
+      <button role="tab" aria-selected="false" data-tab="sus" id="tab-sus">SUS feedback</button>
+      <button role="tab" aria-selected="false" data-tab="eval" id="tab-eval">Router test</button>
+    </div>
+
+    <!-- Session -->
+    <div class="tabpanel" data-panel="session">
+      <p class="explain">Enter the participant code, pick a task and input mode, and press Start. The task ends by itself when the agent confirms (booking saved, reminder saved, eligibility given, contact shown). Time, turns, taps and errors are saved to <code>data/usability_log.csv</code>.</p>
+      <div class="row2">
+        <label class="field">Participant code<input id="pid" value="P01" maxlength="12"></label>
+        <label class="field">Task
+          <select id="taskSel">
+            <option value="T1">T1 · Book a doctor appointment</option>
+            <option value="T2">T2 · Set a medicine reminder</option>
+            <option value="T3">T3 · Check Ayushman eligibility</option>
+            <option value="T4">T4 · Call for help</option>
+            <option value="FREE">Free exploration</option>
+          </select></label>
+        <label class="field">Input mode
+          <select id="modeSel"><option value="touch">Touch only</option><option value="voice">Voice / free speech</option></select></label>
+      </div>
+      <div class="btnrow" style="align-items:center">
+        <button class="btn main" type="button" id="startTask">Start task</button>
+        <button class="btn" type="button" id="failTask" disabled>Mark not completed</button>
+        <span class="timer" id="timer" aria-live="off">0.0 s</span>
+      </div>
+      <div class="stats" id="logStats"></div>
+      <div class="tablewrap"><table><thead><tr><th>Participant</th><th>Task</th><th>Mode</th><th class="num">Time (s)</th><th class="num">KLM (s)</th><th class="num">Turns</th><th class="num">Errors</th><th class="num">Agent (ms)</th><th>Done</th></tr></thead><tbody id="logBody"></tbody></table></div>
+      <div class="btnrow">
+        <a class="btn" href="/api/export/usability">Download usability log (CSV)</a>
+        <a class="btn" id="slipLink" href="/api/slip/beta-user" target="_blank" rel="noopener">Visit slip (PDF)</a>
+      </div>
+    </div>
+
+    <!-- Trace -->
+    <div class="tabpanel" data-panel="trace" hidden>
+      <p class="explain">Every message goes to the LangChain agent. The model decides which tool to call; the trace shows each tool call, its result and the final structured reply.</p>
+      <div class="trace" id="trace"><div class="empty">No messages yet.</div></div>
+    </div>
+
+    <!-- SUS -->
+    <div class="tabpanel" data-panel="sus" hidden>
+      <p class="explain">After the four tasks, read each statement aloud in the participant's language and record the answer: 1 = strongly disagree, 5 = strongly agree. The score is calculated with Brooke's formula and saved to <code>data/sus_feedback.csv</code>.</p>
+      <form id="susForm"></form>
+      <div class="row2">
+        <label class="field">Preferred input
+          <select id="prefMode"><option value="voice">Voice</option><option value="touch">Touch</option><option value="both">No preference</option></select></label>
+      </div>
+      <label class="field">Comments (what they said)<textarea id="susComment" rows="3"></textarea></label>
+      <div class="btnrow"><button class="btn main" type="button" id="susSubmit">Save feedback</button>
+        <a class="btn" href="/api/export/sus">Download SUS results (CSV)</a></div>
+      <div id="susResult" class="stats"></div>
+    </div>
+
+    <!-- Router test -->
+    <div class="tabpanel" data-panel="eval" hidden>
+      <p class="explain">Runs 24 labelled requests (English, Telugu, Hindi) through the same agent, each on a fresh conversation, and checks whether its first action matches the expected tool. Results are saved to <code>data/router_eval.csv</code>.</p>
+      <div class="btnrow"><button class="btn main" type="button" id="runEval">Run router test</button>
+        <button class="btn" type="button" id="stopEval" hidden>Stop</button>
+        <a class="btn" href="/api/export/router">Download results (CSV)</a></div>
+      <div class="stats" id="evalStats"></div>
+      <div class="tablewrap"><table><thead><tr><th>#</th><th>Request</th><th>Expected</th><th>Agent chose</th><th class="num">ms</th></tr></thead><tbody id="evalBody"></tbody></table></div>
+    </div>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

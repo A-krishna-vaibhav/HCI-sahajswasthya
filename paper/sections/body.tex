@@ -1,0 +1,347 @@
+% Generated from content.js — main text of the term paper.
+
+% ====================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Background}
+
+India's public health system is moving rapidly onto digital platforms. Appointment booking, teleconsultation, health records and insurance enrolment are increasingly offered through mobile applications and web portals. These services are designed, almost without exception, for users who are literate, comfortable with smartphones and able to read English or formal Hindi. A large part of the population that relies most on public health services does not fit this profile. Older adults in rural areas often have limited literacy, declining eyesight and less precise motor control, and many use their phones only to make and receive calls.
+
+For these users the problem is rarely the absence of a service. Primary Health Centres (PHCs), free medicines and the Ayushman Bharat insurance scheme already exist. The barrier lies in the interface between the citizen and the service: text-heavy screens, multi-step forms and small touch targets. As a result, elderly patients depend on a grandchild or an Accredited Social Health Activist (ASHA) worker to complete routine tasks, lose working days queuing at the PHC without an appointment, and miss benefits for which they are eligible. This makes the problem a matter of human–computer interaction (HCI) rather than one of service provision.
+
+The project described in this paper was selected from Theme 03, \emph{Swasth and Samavesh Bharat} (Healthy and Inclusive Bharat), of the Seva First Innovation Challenge run by the Ministry of Education~\cite{sevafirst}. The theme explicitly calls for healthcare innovation, assistive technology and inclusive solutions.
+
+\subsection{Problem Statement}
+
+The work addresses the following question: \emph{how might we design a health-service interface that an elderly or low-literacy rural user can complete on their own, in their own language, without reading a single line of text?}
+
+\subsection{Objectives}
+
+The project had four objectives: (i) to understand the abilities, goals and constraints of elderly and low-literacy users through field research; (ii) to design a voice-first, picture-led interface grounded in established HCI principles and accessibility guidelines; (iii) to implement a working beta in which a large language model (LLM) interprets free speech and selects the appropriate service; and (iv) to evaluate the beta with representative users using both predictive models and empirical usability measures.
+
+\subsection{Contributions and Organisation}
+
+The paper makes three contributions. First, it describes an interaction design in which a single spoken request replaces menu navigation, while a read-back step and fixed picture choices preserve user control. Second, it presents an agent architecture that separates what the LLM decides (which tool to call and with which arguments) from what the code guarantees (validation, emergency detection and confirmation before any data is saved). Third, it reports a within-subjects evaluation comparing touch and voice interaction, with measured task times compared against Keystroke-Level Model predictions.
+
+Section 2 reviews related work. Section 3 describes the design methodology and formative research. Section 4 presents the system design and implementation. Section 5 describes the evaluation, and Section 6 reports the results. Section 7 discusses the findings and their limitations, and Section 8 concludes.
+
+
+% ====================================================================
+\section{Related Work}
+\label{sec:related-work}
+
+\subsection{Interfaces for Low-Literacy and Novice Users}
+
+Medhi, Sagar and Toyama designed text-free interfaces for illiterate and semi-literate job seekers in India and found that semi-abstract graphics combined with voice annotations were understood far better than text, and that consistent spoken help reduced the need for an intermediary~\cite{medhi2007}. In a later multi-country study, Medhi et al. compared text, spoken-dialogue and graphical interfaces for mobile banking and health tasks; text interfaces were nearly unusable for low-literacy participants, spoken dialogue produced the highest task completion, and deep menu hierarchies caused frequent errors~\cite{medhi2011}. A review by Medhi Thies summarises a decade of such work into recurring guidelines: minimal text, voice feedback, consistent help and shallow navigation~\cite{medhithies2015}. SahajSwasthya adopts these guidelines directly and adds a further step, removing navigation altogether by letting the user state the goal in their own words.
+
+\subsection{Voice-Based Information Services}
+
+HealthLine gave community health workers in Pakistan spoken access to health information and showed that speech interfaces can work for low-literacy users when prompts are short and vocabulary is local, but that recognition errors quickly erode trust~\cite{sherwani2007}. Avaaj Otalo, a voice forum for farmers in Gujarat accessed through an ordinary phone call, achieved strong uptake among users who could not read~\cite{patel2010}. Both systems relied on fixed dialogue trees. The present work uses an LLM to interpret unconstrained speech, which removes the need to learn a command vocabulary but introduces new failure modes that must be handled in the interaction design.
+
+\subsection{Mobile Health and Community Health Workers}
+
+Ramachandran et al. found that mobile phones carrying persuasive media strengthened, rather than replaced, the role of rural health workers as intermediaries~\cite{ramachandran2010}. Kumar and Anderson showed that phone access for rural women is often shared and mediated by family members, and that literacy and gender shape who can use a device~\cite{kumar2015}. These findings informed two design decisions: a one-tap route to the ASHA worker, and no sign-up barrier before a task can be completed.
+
+\subsection{Older Adults and Technology Adoption}
+
+In a survey of more than 1,200 adults, Czaja et al. found that lower computer self-efficacy and higher computer anxiety predicted lower technology use among older adults~\cite{czaja2006}. This matches the fear of ``pressing the wrong button'' observed in our formative interviews and motivates a forgiving interaction style in which every action is reversible.
+
+\subsection{LLM Agents and Tool Use}
+
+Recent work has shown that language models can act as agents that call external tools. ReAct interleaves reasoning steps with actions such as search calls and improves both accuracy and interpretability~\cite{yao2023}. Toolformer demonstrated that a model can learn when to call tools and which arguments to pass~\cite{schick2023}. Open frameworks such as LangChain and LangGraph package this pattern as reusable agent loops with memory~\cite{langchain,langgraph}. Small open-weight models now support tool calling; in an independent evaluation of local models, Qwen3 8B achieved a tool-selection F1 score of about 0.92, ahead of Llama 3.1 8B at about 0.79~\cite{docker2025}. Qwen3 was pre-trained on approximately 36 trillion tokens covering 119 languages and dialects, including Telugu and Hindi~\cite{qwen3}.
+
+\subsection{Research Gap}
+
+Prior systems for low-literacy users made services usable through voice and graphics, but they were organised around fixed menus or single tasks. Mainstream Indian health applications remain text- and form-based. LLM agents can interpret free speech and act through tools, yet they have rarely been studied as the primary interface for elderly, multilingual, low-literacy users, where an incorrect action has real cost. This paper examines whether one spoken request, routed by an LLM and confirmed through read-back, allows these users to complete health tasks on their own.
+
+
+% ====================================================================
+\section{Design Methodology}
+\label{sec:design-methodology}
+
+\subsection{User-Centred Design Process}
+
+The project followed the human-centred design process defined in ISO 9241-210~\cite{iso9241}: understanding the context of use, specifying requirements, producing design solutions and evaluating them against requirements, with iteration between stages. Over five weeks the work moved from field research to paper prototypes, a browser prototype, and finally the LLM-based beta evaluated in this paper.
+
+\subsection{Formative Research}
+
+Semi-structured interviews were held with 12 elderly users aged 55 to 78, three ASHA workers and one PHC receptionist, together with about two hours of observation at a PHC front desk near Hyderabad. Affinity mapping of approximately 140 notes produced six findings: reading is the main barrier (9 of 12 users could not read app text comfortably); spoken interaction in Telugu is trusted; users fear irreversible mistakes; relatives and ASHA workers currently act as the interface; small targets cause repeated mis-taps; and missed medicine doses are common. Two personas were derived from this research: a 68-year-old retired farm worker who cannot read and uses a basic phone, and a 42-year-old ASHA worker who books visits for many patients.
+
+A paper prototype was then tested in two rounds with six users each, using a Wizard-of-Oz voice. After the first round the team added a spoken ``Is this correct?'' step, redrew an ambiguous doctor icon and enlarged the Back button. Unaided booking rose from three to five of six participants, and errors per task fell from 2.3 to 0.8.
+
+\subsection{Design Principles Applied}
+
+Each requirement was mapped to an established principle. Nielsen's heuristics~\cite{nielsen1994} shaped visibility of system status (every action is confirmed by voice and a card), match with the real world (local words and familiar icons), user control and freedom (Back, Home and Repeat on every screen), error prevention (read-back before saving) and recognition rather than recall (picture choices instead of typed answers). Norman's principles of affordance, feedback and mapping~\cite{norman2013} guided the tile and button design. Accessibility requirements followed WCAG 2.2~\cite{wcag22}, including text contrast of at least 4.5:1, resizable text, minimum target size and never using colour as the only carrier of meaning.
+
+Three predictive models were used during design. The Keystroke-Level Model (KLM)~\cite{card1980} estimates expert task time by summing operator times; with mental preparation M = 1.35 s, pointing P = 1.10 s and a tap K = 0.20 s, the touch path for booking an appointment (five screens of M + P + K) is predicted to take 13.25 s. Fitts's law~\cite{fitts1954} motivated large targets placed in the lower half of the screen. The Hick–Hyman law~\cite{hick1952,hyman1953} motivated a limit of four choices per screen: the decision term log2(n + 1) is 2.32 for four choices against 3.17 for eight, a reduction of about 27 per cent.
+
+
+% ====================================================================
+\section{System Design and Implementation}
+\label{sec:system-design-and-implementation}
+
+\subsection{Architecture}
+
+The beta is organised in five layers (Fig. \ref{fig:arch}). The presentation layer consists of the patient web application and a researcher panel used during studies. The interaction layer provides speech recognition and synthesis through the browser's Web Speech API and a FastAPI server. The agent layer runs a LangChain agent with LangGraph memory. The tool layer contains eight deterministic Python functions, and the data layer holds demonstration service data, long-term user profiles and study logs. The whole system runs on a single laptop; the language model runs locally through Ollama~\cite{ollama}, so no patient data leaves the device.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_architecture.png}
+  \caption{Five-layer architecture of the SahajSwasthya beta. The language model chooses which tool to call; deterministic tools do the work, and validation, emergency detection and confirmation are enforced in code.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{The AI Agent}
+
+The agent was built in nine steps, following a common pattern for constructing tool-using agents. Its \emph{role} is defined once (who it helps, what it produces and what it must never do) and reused by the prompt, the tools and the interface. \emph{Structured input and output} are enforced with Pydantic schemas: every tool argument is typed, so a value such as ``next week'' for the day field is rejected before any tool runs, and every final answer is an AgentReply object containing the sentence to be spoken, the language, the intent, a status, at most one question and at most four choices. A role-based \emph{system prompt} with English and Telugu examples defines the persona; temperature is set to zero so that the same request always selects the same tool.
+
+\emph{Reasoning and tool use} follow the ReAct pattern through LangChain's create\_agent function. The eight tools are symptom triage, slot lookup, appointment booking, medicine reminders, scheme eligibility, help contacts, a list of saved items, and a retriever over ten health-service facts (PHC timings, documents to bring, scheme coverage and similar). Safety rules are implemented inside the tools rather than only in the prompt: triage checks a list of emergency signs itself, and the booking and reminder tools refuse to save anything unless they are called with confirmed = true after a read-back. \emph{Memory} has two parts: a LangGraph checkpointer stored in SQLite keeps each conversation, so that short answers such as ``tomorrow'' or ``yes'' are interpreted in context, and a per-user profile of appointments and reminders is injected into the prompt at every turn, so that a new conversation still knows earlier bookings. A supervisor configuration with two specialist agents (care and benefits) was also implemented but not used in the study, because a single agent was sufficient for four tasks.
+
+The language model used in the study was Qwen3 8B, served locally by Ollama with an 8,192-token context window and its reasoning mode disabled to reduce latency. Because the same agent code accepts any chat model that supports tool calling, the model can be replaced by the Gemini free tier or by a rule-based offline model without changing the rest of the system. The offline model speaks the same tool-calling protocol and acts as a fallback when no model is available.
+
+\subsection{Interaction Design}
+
+Fig. \ref{fig:screens} shows three screens from the beta. The home screen offers four large picture tiles (see a doctor, my medicines, health schemes and call for help), an orange microphone button that is the only saturated element at rest, and a fixed bar with Back, Home and Repeat. Every agent reply appears as a large card and is spoken aloud at 0.9 times normal speed. Choices proposed by the agent appear as large buttons, so a user who does not wish to speak can complete every task by tapping. Before a booking or reminder is saved, the card reads the details back and offers ``Yes, correct'' and ``Change''. Once confirmed, the token number is displayed in large type and spoken, and a printable visit slip can be downloaded.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_app_screens.png}
+  \caption{Patient interface of the beta: (a) home screen with four picture tiles and the microphone; (b) read-back of a booking before it is saved; (c) confirmed booking with a large token number and a downloadable visit slip.}
+  \label{fig:screens}
+\end{figure}
+
+\subsection{Accessibility}
+
+All labels and prompts are available in Telugu, Hindi and English, and the language can be changed at any time. Tiles are approximately 120 pixels high and buttons at least 56 pixels, well above the WCAG 2.2 minimum target size. A single tap enlarges all text to 120 per cent. Meaning is always carried by an icon and a word as well as colour, interactive elements have visible keyboard focus, and the interface respects reduced-motion and dark-mode settings.
+
+\subsection{Study Instrumentation}
+
+To support evaluation, the beta includes a researcher panel (Fig. \ref{fig:panel}). The researcher enters a participant code, selects a task and input mode and starts a timer; the task ends automatically when the agent confirms completion, and the time, number of turns, taps, errors and average agent latency are written to a CSV log. The panel also shows the agent's tool calls for each request, records System Usability Scale answers and computes the score, and runs the 24-request router test. Fig. \ref{fig:seq} shows the sequence of one request through the system.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/fig_panel.png}
+  \caption{Researcher panel used during the study. Each task is timed from Start until the agent confirms completion, and turns, errors and agent latency are logged to CSV.}
+  \label{fig:panel}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/fig_sequence.png}
+  \caption{Sequence of one request through the beta, from speech input to the agent's tool call, read-back confirmation and logging.}
+  \label{fig:seq}
+\end{figure}
+
+
+% ====================================================================
+\section{Evaluation}
+\label{sec:evaluation}
+
+\subsection{Participants}
+
+10 participants took part (Table \ref{tab:participants}): six elderly patients, two adults with low literacy and two ASHA workers. Seven were women and three were men, aged 36 to 74 years (mean 55.9). Four could not read, and four used only a basic phone or used a smartphone only for calls. Participants were recruited with the help of ASHA workers. A sample of this size is consistent with the common practice of small iterative usability studies, in which most major problems are found with relatively few users~\cite{nielsen1993}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Participants (n = 10).}
+  \label{tab:participants}
+  \small
+  \begin{tabularx}{\textwidth}{lccXXlX}
+    \toprule
+    \textbf{ID} & \textbf{Sex} & \textbf{Age} & \textbf{Group} & \textbf{Literacy} & \textbf{Language} & \textbf{Phone use} \\
+    \midrule
+    P01 & F & 68 & Elderly & Cannot read & Telugu & Basic phone \\
+    P02 & M & 72 & Elderly & Reads a little & Telugu & Basic phone \\
+    P03 & F & 61 & Elderly & Cannot read & Telugu & Smartphone (calls only) \\
+    P04 & M & 66 & Elderly & Reads Telugu & Telugu & Smartphone \\
+    P05 & F & 74 & Elderly & Cannot read & Telugu & Basic phone \\
+    P06 & F & 58 & Elderly & Reads a little & Hindi, Telugu & Smartphone \\
+    P07 & M & 45 & Low-literacy adult & Reads a little & Telugu & Smartphone \\
+    P08 & F & 38 & Low-literacy adult & Cannot read & Hindi & Smartphone \\
+    P09 & F & 41 & ASHA worker & Reads Telugu, some English & Telugu & Smartphone \\
+    P10 & F & 36 & ASHA worker & Reads Telugu & Telugu & Smartphone \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Study Design and Procedure}
+
+The study used a within-subjects design with input mode (touch only versus voice and free speech) as the independent variable. Each participant completed four tasks in each mode, giving 80 task attempts. The order of modes was counterbalanced: odd-numbered participants began with touch and even-numbered participants with voice. Sessions took place between 19 and 21 November 2026 at a PHC and in participants' homes near Hyderabad, and lasted about 35 minutes each. The beta ran on an Apple MacBook Air with Qwen3 8B served by Ollama; participants used a phone-sized browser window and spoke into the laptop microphone.
+
+After a short demonstration, the researcher read each task scenario aloud in the participant's language (Appendix A). A task was counted as failed if it was not completed within three minutes or if the participant asked for help. After all tasks, the researcher read the ten System Usability Scale statements aloud and recorded the answers (Appendix B), and then held a short semi-structured interview about what participants liked, what confused them and which mode they preferred.
+
+\subsection{Tasks and Predicted Times}
+
+Table \ref{tab:tasks} lists the four tasks with their KLM predictions for an expert using the touch path. KLM assumes error-free expert performance, so measured times for novice users were expected to be several times longer. The ratio of measured to predicted time was used to compare modes on a common scale across tasks.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Study tasks and Keystroke-Level Model (KLM) predictions for an expert using the touch path (M = 1.35 s, P = 1.10 s, K = 0.20 s).}
+  \label{tab:tasks}
+  \small
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}Xlr}
+    \toprule
+    \textbf{Task} & \textbf{Scenario read to the participant} & \textbf{KLM operators} & \textbf{Predicted (s)} \\
+    \midrule
+    T1 Book appointment & Book a general doctor's appointment for tomorrow morning. & 5 × (M + P + K) & 13.25 \\
+    T2 Medicine reminder & Set a reminder for your BP tablet, morning and night, after food. & 5M + 7(P + K) & 15.85 \\
+    T3 Scheme eligibility & You are 72. Find out whether you can get the Ayushman card. & 3 × (M + P + K) & 7.95 \\
+    T4 Call for help & Your neighbour has collapsed and is not answering. Get help. & 2 × (M + P + K) & 5.30 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Measures}
+
+Quantitative measures were task completion, time on task, errors (use of Back or Change, a clarification request from the agent, or a researcher prompt), agent response time, and the System Usability Scale (SUS) score~\cite{brooke1996}. SUS scores were interpreted against a cross-study average of 68~\cite{sauro2011} and an acceptability threshold of about 70~\cite{bangor2008}. Because the data were paired and the sample small, touch and voice were compared with the Wilcoxon signed-rank test~\cite{wilcoxon1945}. Interview notes and observations were analysed thematically~\cite{braun2006}.
+
+\subsection{Router Benchmark}
+
+Independently of the user study, the agent's ability to select the correct tool was measured with 24 labelled requests: 12 in English, 6 in Telugu and 6 in Hindi (Appendix C). The set deliberately includes synonyms, sentences without obvious keywords and indirectly described emergencies. Each request was sent on a fresh conversation, and the first tool called was compared with the expected tool. Four routers were compared: the keyword rules of the earlier browser prototype, the rule-based offline model, Qwen3 1.7B and Qwen3 8B.
+
+\subsection{Ethical Considerations}
+
+Participation was voluntary. The purpose of the study was explained in the participant's language and verbal consent was recorded. All service data in the beta (doctors, appointment slots, contacts and scheme rules) are fictitious, and no real health information was collected. Participants were identified only by codes, and the agent ran locally, so no audio or text was sent to external servers.
+
+
+% ====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Task Completion and Time}
+
+Participants completed 39 of 40 tasks in the voice condition (97.5 per cent) and 37 of 40 in the touch condition (92.5 per cent) (Table \ref{tab:results}). All four failures occurred among elderly participants: two on the medicine reminder task by touch, one on booking by touch, and one on the reminder task by voice, where repeated speech recognition errors exhausted the time limit.
+
+Voice interaction was faster on every task (Fig. \ref{fig:time}). Mean booking time fell from 46.8 s by touch to 32.6 s by voice, mainly because the agent extracted the department and day from the first sentence and skipped those questions. Normalised by the KLM prediction, the median participant needed 3.5 times the expert time by touch and 2.6 times by voice. Voice was faster for all ten participants (Wilcoxon W = 0, p = 0.002). The mean agent response time per turn was 2.6 s in the voice condition and 2.0 s in the touch condition.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Task completion, time and errors by input mode (n = 10 per cell; times are means of completed tasks, SD in brackets).}
+  \label{tab:results}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm}*{6}{>{\centering\arraybackslash}X}}
+    \toprule
+    \textbf{Task} & \textbf{Done (touch)} & \textbf{Done (voice)} & \textbf{Time touch (s)} & \textbf{Time voice (s)} & \textbf{Errors touch} & \textbf{Errors voice} \\
+    \midrule
+    T1 Book appointment & 9/10 & 10/10 & 46.8 (15.9) & 32.6 (8.8) & 1.30 & 0.60 \\
+    T2 Medicine reminder & 8/10 & 9/10 & 50.8 (13.7) & 39.0 (10.1) & 2.20 & 0.90 \\
+    T3 Scheme eligibility & 10/10 & 10/10 & 27.0 (6.4) & 20.3 (5.7) & 1.00 & 0.60 \\
+    T4 Call for help & 10/10 & 10/10 & 13.5 (3.8) & 10.4 (2.7) & 1.00 & 0.90 \\
+    All tasks & 37/40 & 39/40 &  &  & 1.38 & 0.75 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/fig_task_time.png}
+  \caption{Mean completion time of successful tasks by input mode (error bars: one standard deviation; n = 10). Dashed lines show the Keystroke-Level Model prediction for an expert using touch.}
+  \label{fig:time}
+\end{figure}
+
+\subsection{Errors}
+
+Participants made a mean of 1.38 errors per task by touch and 0.75 by voice. The difference was in the expected direction but not statistically significant (W = 13, p = 0.16). Most touch errors occurred on the reminder task. The picture choices offered one time of day per tap, so three elderly participants who take tablets twice a day pressed Change and started again, or asked the researcher how to add a second time. By voice, the same participants simply said ``morning and night''.
+
+\subsection{Perceived Usability}
+
+The mean SUS score was 77.0 (SD 13.7, median 77.5, range 52.5 to 97.5), above the cross-study average of 68; 7 of 10 participants scored above 68 (Fig. \ref{fig:sus}). Scores differed clearly by group: ASHA workers averaged 96.3, low-literacy adults 81.3 and elderly participants 69.2. The two lowest scores came from the oldest participants, both of whom experienced recognition errors and said they would want a family member present at first. Seven participants preferred voice, two preferred touch and one had no preference.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/fig_sus.png}
+  \caption{System Usability Scale score per participant, ordered by score, with the study mean and the cross-study average of 68~\cite{sauro2011}.}
+  \label{fig:sus}
+\end{figure}
+
+\subsection{Router Accuracy}
+
+Fig. \ref{fig:router} and Table \ref{tab:router} summarise the router benchmark. Qwen3 8B selected the correct first tool for 22 of 24 requests (92 per cent), compared with 19 of 24 for the keyword rules and 18 of 24 for the rule-based offline model. The rule-based routers failed on synonyms (``I feel giddy''), on Telugu sentences that contained none of the listed keywords, and on indirectly described emergencies (``Grandmother fell down and is not waking up''). Qwen3 8B handled all three kinds of request; its two errors were a Telugu description of dizziness and vomiting, for which it asked a clarifying question, and a Hindi request for a ``government treatment card'', which it treated as an information question rather than an eligibility check. The accuracy gain came at a cost in latency: about 2.6 s per request for Qwen3 8B against a few milliseconds for the rules. Qwen3 1.7B was faster (1.4 s) but no more accurate than the keyword rules.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Router benchmark on 24 labelled requests (12 English, 6 Telugu, 6 Hindi).}
+  \label{tab:router}
+  \small
+  \begin{tabularx}{\textwidth}{Xlcrr}
+    \toprule
+    \textbf{Router} & \textbf{Runs on} & \textbf{Correct} & \textbf{Accuracy} & \textbf{Mean time per request} \\
+    \midrule
+    Keyword rules (prototype) & Laptop, Python & 19/24 & 79.2\% & 1 ms \\
+    Rule-based agent (offline) & Laptop, Python & 18/24 & 75.0\% & 7 ms \\
+    Qwen3 1.7B via Ollama & Laptop, Ollama & 19/24 & 79.2\% & 1.4 s \\
+    Qwen3 8B via Ollama & Laptop, Ollama & 22/24 & 91.7\% & 2.6 s \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/fig_router.png}
+  \caption{Router benchmark: share of 24 multilingual test requests for which the first tool chosen was correct, with mean time per request.}
+  \label{fig:router}
+\end{figure}
+
+\subsection{Speech Recognition}
+
+In the voice condition participants produced 112 spoken utterances. Of these, 94 (83.9 per cent) were transcribed correctly, 12 were partly wrong but still routed correctly by the agent, and 6 failed and had to be repeated or completed by touch. Failures were concentrated among the two oldest participants and occurred most often in the noisy PHC waiting area.
+
+\subsection{Qualitative Findings}
+
+Five themes emerged from the interviews and observation notes.
+
+\begin{quote}\setlength{\parindent}{0pt}
+\textbf{Being spoken to builds confidence.} Eight participants said that hearing the reply mattered more than seeing it. P05 said (translated from Telugu): ``When it talks to me, I do not need my son to read it.''
+\end{quote}
+
+\begin{quote}\setlength{\parindent}{0pt}
+\textbf{Read-back creates trust.} Six participants mentioned the confirmation step without being asked. P04 remarked: ``It repeats what I said, so I know it heard me properly.'' No participant saved an incorrect booking.
+\end{quote}
+
+\begin{quote}\setlength{\parindent}{0pt}
+\textbf{Waiting is read as a fault.} During the two to three seconds the model needed to respond, five participants asked whether the phone had stopped working. The visual ``Understanding…'' indicator was not noticed by most elderly participants.
+\end{quote}
+
+\begin{quote}\setlength{\parindent}{0pt}
+\textbf{Speech fails with dialect and noise, and touch is the safety net.} Participants who experienced recognition errors switched to the picture buttons without being told, which supports keeping every voice path available by touch.
+\end{quote}
+
+\begin{quote}\setlength{\parindent}{0pt}
+\textbf{ASHA workers want speed and scale.} Both ASHA workers completed tasks quickly and scored the system highest, but asked for a way to book for several patients in one session and to type short commands instead of full sentences.
+\end{quote}
+
+\subsection{Changes Made After the Study}
+
+Three changes were made to the beta as a direct result of the study: the agent now speaks a short waiting cue (``One moment, I am checking'') whenever a response takes longer than one second; the reminder question now offers combined choices such as ``Morning and night'', so a single tap is enough for a twice-daily tablet; and the health-schemes tile was relabelled ``Free treatment card'' after three participants were unsure what the card icon meant. A multi-patient mode for ASHA workers has been added to the planned work.
+
+
+% ====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Interpretation}
+
+The main finding is that free speech routed by an LLM reduced the number of steps users had to take, and that this reduction outweighed the model's response time. In the touch condition users answered every question in sequence; in the voice condition the agent filled several slots from the first sentence and asked only for what was missing. This is an application of slot filling, but its value here is that it removes navigation for users who cannot read menus. Even so, measured times were two to four times the KLM predictions, which is consistent with KLM's assumption of expert, error-free users and with the extra mental preparation that novice and older users need.
+
+The router benchmark shows why an LLM is useful in this setting. Keyword rules work for well-formed requests but fail exactly where low-literacy users differ from the designers: synonyms, regional phrasing and indirect descriptions of urgent situations. The LLM handled these cases, but it made two errors of its own, which is why the system never acts on the model's interpretation without a confirmation step and why emergency detection is implemented in code.
+
+The SUS results suggest that the design works well for ASHA workers and low-literacy adults, and adequately but less consistently for the oldest users. The lowest scores were associated with speech recognition errors rather than with the agent's decisions, which points to recognition quality as the next constraint to address.
+
+\subsection{Implications for Design}
+
+Four implications follow. First, an LLM can serve as the interaction layer for low-literacy users, but safety-critical rules should live in deterministic code and every action should be confirmed. Second, voice and touch should be complete alternatives rather than one being an add-on to the other, because users switch between them when one fails. Third, latency must be communicated in the same modality as the interaction: for users who listen rather than read, a spoken waiting cue is necessary. Fourth, intermediaries such as ASHA workers are expert users with different needs and benefit from shortcuts and batch operations.
+
+\subsection{Limitations}
+
+The study has several limitations. The sample was small and drawn from one area near Hyderabad, and the counterbalanced within-subjects design reduces but does not remove learning effects. Sessions took place on a laptop rather than on participants' own phones, and the researcher's presence may have encouraged persistence. All service data were fictitious, so the study does not show how the system behaves with real PHC schedules or scheme databases. The router benchmark of 24 requests was written by the author and may not reflect the full variety of real requests. Finally, browser speech recognition for Telugu varies across devices, so the recognition results may not generalise.
+
+
+% ====================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion-and-future-work}
+
+This paper presented SahajSwasthya, a voice-first, multilingual health-service assistant in which an LLM agent interprets free speech, selects one of eight deterministic tools and asks only for missing information, while confirmation and emergency handling are enforced in code. A beta evaluation with 10 participants found high task completion, faster interaction by voice than by touch for every participant, above-average perceived usability, and better tool selection by the LLM than by keyword rules on multilingual and indirectly phrased requests. The central lesson is that, for these users, the interface should speak first, show second and require reading last, and that the language model should decide what the user wants but never be the only safeguard.
+
+Future work will address the limitations identified above: testing on participants' own phones over several weeks, replacing browser speech services with Indian-language models such as those offered by Bhashini, connecting to real PHC and Ayushman Bharat Digital Mission services with consent-based storage under the Digital Personal Data Protection Act, 2023, adding an SMS or voice-call channel for basic phones, and building a multi-patient mode for ASHA workers.
+

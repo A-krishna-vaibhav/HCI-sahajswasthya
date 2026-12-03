@@ -1,0 +1,101 @@
+% =====================================================================
+%  SahajSwasthya — HCI Term Paper
+%  Ayyagari Krishna Vaibhav (22MCCE13), University of Hyderabad
+%  Compiler: XeLaTeX  (Overleaf: Menu -> Settings -> Compiler -> XeLaTeX)
+% =====================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- page and type ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}        % Times New Roman equivalent
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+% Telugu and Hindi text (fonts are included in the fonts/ folder)
+\newfontfamily\telugu{NotoSerifTelugu.ttf}[Path=fonts/,Script=Telugu,Scale=0.9]
+\newfontfamily\hindi{NotoSerifDevanagari.ttf}[Path=fonts/,Script=Devanagari,Scale=0.9]
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{microtype}
+\setlength{\parskip}{0.4em}
+
+% ---------- headings ----------
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.3em}
+
+% ---------- figures, tables, references ----------
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\captionsetup[figure]{name=Fig.}
+\captionsetup[table]{position=top}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}
+\setcitestyle{square}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\arraystretch}{1.15}
+
+\input{sections/title}
+
+\begin{document}
+
+% ---------- title page ----------
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+  {\large\bfseries UNIVERSITY OF HYDERABAD\par}
+  \vspace{0.2cm}
+  {School of Computer and Information Sciences\par}
+  \vspace{2.2cm}
+  {\itshape Term Paper\par}
+  \vspace{0.2cm}
+  {Human--Computer Interaction\par}
+  \vspace{2.2cm}
+  {\Large\bfseries \papertitle\par}
+  \vspace{2.8cm}
+  {\itshape Submitted by\par}
+  \vspace{0.2cm}
+  {\bfseries Ayyagari Krishna Vaibhav\par}
+  Roll No. 22MCCE13\par
+  Integrated M.Tech, Computer Science and Engineering\par
+  \vspace{1.6cm}
+  {\itshape Submitted to\par}
+  \vspace{0.2cm}
+  Dr Nagmani Molakatala\par
+  \vfill
+  25 November 2026\par
+\end{titlepage}
+
+% ---------- abstract ----------
+\setcounter{page}{1}
+\begin{center}{\large\bfseries Abstract}\end{center}
+\begin{spacing}{1.25}
+\input{sections/abstract}
+\end{spacing}
+\clearpage
+
+% ---------- main text ----------
+\input{sections/body}
+
+\section*{Acknowledgement}
+\input{sections/acknowledgement}
+
+% ---------- references ----------
+\clearpage
+\renewcommand{\refname}{References}
+{\small\setstretch{1.1}
+\input{sections/references}}
+
+% ---------- appendices ----------
+\clearpage
+\appendix
+\renewcommand{\thesection}{Appendix \Alph{section}}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.6em}{}
+\input{sections/appendices}
+
+\end{document}

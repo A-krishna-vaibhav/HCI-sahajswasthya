@@ -1,0 +1,16 @@
+.env
+__pycache__/
+data/
+outputs/
+.venv/
+.pytest_cache/
+*.pyc
+.DS_Store
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.xdv
+paper/main.pdf
